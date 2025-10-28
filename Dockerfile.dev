@@ -1,0 +1,22 @@
+FROM registry.access.redhat.com/ubi8/openjdk-17:1.18
+
+ENV LANGUAGE='en_US:en'
+
+# We make sure we can run in a non-root environment
+RUN chgrp -R 0 /opt/jboss && \
+    chmod -R g+rwX /opt/jboss && \
+    chgrp -R 0 /home/jboss && \
+    chmod -R g+rwX /home/jboss
+
+EXPOSE 8080
+USER 1001
+
+COPY --chown=1001:root target/quarkus-app/lib/ /deployments/lib/
+COPY --chown=1001:root target/quarkus-app/*.jar /deployments/
+COPY --chown=1001:root target/quarkus-app/app/ /deployments/app/
+COPY --chown=1001:root target/quarkus-app/quarkus/ /deployments/quarkus/
+
+ENV JAVA_OPTS_APPEND="-Dquarkus.http.host=0.0.0.0 -Djava.util.logging.manager=org.jboss.logmanager.LogManager"
+ENV JAVA_APP_JAR="/deployments/quarkus-run.jar"
+
+ENTRYPOINT [ "/opt/jboss/container/java/run/run-java.sh" ]
